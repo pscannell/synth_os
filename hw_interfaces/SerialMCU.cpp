@@ -124,7 +124,7 @@ void SerialMCU::footswitchInput(OSCMessage &msg){
 
 void SerialMCU::encoderInput(OSCMessage &msg){
     if (msg.isInt(0)) {
-        //printf("enc %d \n", msg.getInt(0));
+        printf("enc %d \n", msg.getInt(0));
         encTurn = msg.getInt(0);
         encTurnFlag = 1;
     }
@@ -132,7 +132,7 @@ void SerialMCU::encoderInput(OSCMessage &msg){
 
 void SerialMCU::encoderButtonInput(OSCMessage &msg){
     if (msg.isInt(0)) {
-        //printf("enc but %d \n", msg.getInt(0));
+        printf("enc but %d \n", msg.getInt(0));
         encBut = msg.getInt(0);
         encButFlag = 1;
         

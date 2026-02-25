@@ -67,6 +67,7 @@ MainMenu::MainMenu() {
 }
 
 static const std::string MOTHER_PD_VERSION ="1.2";
+static const char* PYTHON3_BIN = "/usr/bin/python3";
 
 bool MainMenu::isMotherPdCompatible(const std::string& motherpd) {
     std::string cmd = std::string ("check-mother-pd.sh \"") + motherpd + "\" " + MOTHER_PD_VERSION; 
@@ -161,7 +162,7 @@ void MainMenu::runScriptPython(const char* name,const char* arg) {
 
 void MainMenu::runShutdown(const char* name, const char* arg) {
     std::cout << "Shutting down..." << std::endl;
-    execScript("shutdown.sh &");
+    // execScript("shutdown.sh &");
 }
 
 void MainMenu::runEject(const char* name, const char* arg) {
@@ -284,7 +285,11 @@ void MainMenu::runPatch(const char* name, const char* arg) {
             }
 
             std::string args = "-rt ";
-            bool guimode = execScript("check-for-x.sh");
+            const char *display = getenv("DISPLAY");
+            bool hasDisplayEnv = (display && display[0]);
+            // check-for-x.sh returns 0 when X is usable.
+            bool xOk = (execScript("check-for-x.sh") == 0);
+            bool guimode = hasDisplayEnv && xOk;
             if (guimode) {
                 args += " -audiobuf 10";
             } else {
@@ -343,11 +348,14 @@ void MainMenu::runPatch(const char* name, const char* arg) {
             }
 
             std::string args = opts;
-            sprintf(buf, "( cd /tmp/patch ; python2 %s \"%s\" & echo $! > /tmp/pids/patchpy.pid ) ",
+            sprintf(buf, "( cd /tmp/patch ; if [ -x %s ]; then python3 %s \"%s\"; else python2 %s \"%s\"; fi & echo $! > /tmp/pids/patchpy.pid ) ",
+                    PYTHON3_BIN,
+                    args.c_str(),
+                    mother.c_str(),
                     args.c_str(),
                     mother.c_str()
                    );
-            std::cout << "starting python2 : " << buf << std::endl;
+            std::cout << "starting python patch : " << buf << std::endl;
             execShell(buf, app.getPatchDir());
         } else if (isShell) {
             std::string optsfile = getSystemFile(paths, "run-opts.txt");
@@ -911,7 +919,12 @@ void MainMenu::setEnv(const std::string& location) {
 
 
 int  MainMenu::execPython(const std::string& pyscript, const std::string& wd) {
-    std::string cmd = "python2 " + pyscript;
+    std::string cmd;
+    if (checkFileExists(PYTHON3_BIN)) {
+        cmd = "python3 " + pyscript;
+    } else {
+        cmd = "python2 " + pyscript;
+    }
     return execShell(cmd,wd);
 }
 
@@ -940,6 +953,4 @@ std::string  MainMenu::getCmdOptions(const std::string& file) {
     }
     return opts;
 }
-
-
 

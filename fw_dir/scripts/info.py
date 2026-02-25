@@ -6,14 +6,14 @@ import threading
 import subprocess
 import socket
 
-print "Starting INFO script"
+print("Starting INFO script")
 
 # usb or sd card
 user_dir = os.getenv("USER_DIR", "/usbdrive")
 patch_dir = os.getenv("PATCH_DIR", "/usbdrive/Patches")
 fw_dir = os.getenv("FW_DIR")
 
-print "loading og module"
+print("loading og module")
 # imports
 current_dir = os.path.dirname(os.path.abspath(__file__))
 og = imp.load_source('og', current_dir + '/og.py')
@@ -39,30 +39,30 @@ def check_vnc():
     try:
         subprocess.check_output(['bash', '-c', cmd], close_fds=True)
         ret = True
-    except: 
+    except:
         ret = False
     return ret
 
 info = og.InfoList()
 
-print "start app"
+print("start app")
 # start it up
 og.start_app()
 
 # get info
 cpu = "CPU: ..."
-usbdrive = "USB Drive: " + run_cmd("grep usbdrive /proc/mounts | awk '{print $1}' | sed -e 's/\/dev\///'")
+usbdrive = "USB Drive: " + str(run_cmd("grep usbdrive /proc/mounts | awk '{print $1}' | sed -e 's/\/dev\///'"))
 midi_dev =  run_cmd("aplaymidi -l | awk '{if (NR==2) print $2}'")
 if (midi_dev == ""): midi_dev = 'None'
-midi_dev = "MIDI Dev: " + midi_dev
-version = run_cmd("cat " + fw_dir + "/version")
-build_tag = run_cmd("cat " + fw_dir + "/buildtag")
-version = "Version: " + version + build_tag
+midi_dev = "MIDI Dev: " + str(midi_dev)
+version = run_cmd("cat " + str(fw_dir) + "/version")
+build_tag = run_cmd("cat " + str(fw_dir) + "/buildtag")
+version = "Version: " + str(version) + str(build_tag)
 patch_dir = "  " + patch_dir.split(user_dir + "/", 1).pop()
 user_dir = "  " + user_dir
-patch = "  " + run_cmd("ls /tmp/curpatchname")
+patch = "  " + str(run_cmd("ls /tmp/curpatchname"))
 ip_address = "IP: " + socket.gethostbyname(socket.gethostname())
-host_name = "  " + run_cmd("ps aux | grep 'avahi.*running' | awk 'NR==1{print $13}' | sed 's/\[//' | sed 's/]//'")
+host_name = "  " + str(run_cmd("ps aux | grep 'avahi.*running' | awk 'NR==1{print $13}' | sed 's/\[//' | sed 's/]//'"))
 if check_vnc() : vnc_server = "  Running"
 else : vnc_server = "  Not Running"
 

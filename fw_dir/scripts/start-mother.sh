@@ -39,4 +39,6 @@ then
     fi
 fi
 echo running $M_DIR/mother with scripts $FW_DIR/scripts
-$M_DIR/mother &
+mkdir -p /tmp/pids /tmp/log
+nohup "$M_DIR/mother" </dev/null >>/tmp/log/mother.log 2>&1 &
+echo $! > /tmp/pids/mother.pid

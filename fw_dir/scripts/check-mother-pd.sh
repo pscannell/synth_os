@@ -14,13 +14,12 @@ VER=` awk '\
     /restore.*META.*/ { meta = 0} \
 '  < $1 | tr -d \; `
 
-if [ "$VER" == "$2" ]
+if [ "$VER" = "$2" ]
 then 
     exit 0
 fi
     echo mother.pd not required version, require "$2" got "$VER"
-exit -1
-
+exit 1
 
 
 

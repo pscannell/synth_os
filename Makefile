@@ -1,6 +1,7 @@
 CXX = g++
 
-CXXFLAGS += -std=c++11
+CXXFLAGS += -std=c++11 \
+	-g
 
 objects =  \
 	main.o \
@@ -27,7 +28,7 @@ sdlpi : CXXFLAGS += $(SDL_CFLAGS) -DSDLPI_HW -DORGANELLE_HW_WIDTH=800 -DORGANELL
 sdlpi : $(objects) hw_interfaces/SDLPi.o
 	$(CXX) $(SDL_LIBS) -o fw_dir/mother $(objects) hw_interfaces/SDLPi.o
 
-organelle : CXXFLAGS += -DSERIAL_HW
+organelle : CXXFLAGS += -DSERIAL_HW -DDEBUG_PRINT
 organelle : $(objects) hw_interfaces/SerialMCU.o
 	$(CXX) -o fw_dir/mother $(objects) hw_interfaces/SerialMCU.o
 

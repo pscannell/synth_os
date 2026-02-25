@@ -27,7 +27,7 @@ class Root():
 
     def tester(self, name):
         return "TESTdf"
-        print "cool"
+        print("cool")
     tester.exposed = True
 
     def flash(self):

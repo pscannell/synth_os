@@ -3,6 +3,7 @@
 #include <unistd.h>
 #include <sched.h>
 #include <sys/stat.h>
+#include <stdlib.h>
 
 #include "OSC/OSCMessage.h"
 #include "OSC/SimpleWriter.h"
@@ -29,6 +30,7 @@
 #endif
 
 static const unsigned int MAX_KNOBS = 6;
+static const unsigned int MAX_KEYS = 28;
 static int16_t knobs_[MAX_KNOBS];
 static const int8_t EXPR_KNOB = 5;
 int       previousScreen = -1;
@@ -71,6 +73,8 @@ sockets for communicating OSC with other programs we need 3:
 */
 UdpSocket udpSock(4001);
 UdpSocket udpSockAux(4003);
+static bool mcuMirrorEnabled = true;
+static int mcuMirrorPort = 4010;
 
 // global app states, flags, screens, etc...
 AppData app;
@@ -187,6 +191,20 @@ int main(int argc, char* argv[]) {
 
     udpSock.setDestination(4000, "localhost");
     udpSockAux.setDestination(4002, "localhost"); // for sending encoder to aux program
+    {
+        const char *mirrorEnable = getenv("MCU_OSC_MIRROR");
+        const char *mirrorPort = getenv("MCU_OSC_MIRROR_PORT");
+        if (mirrorEnable && atoi(mirrorEnable) == 0) mcuMirrorEnabled = false;
+        if (mirrorPort) {
+            int p = atoi(mirrorPort);
+            if (p > 0 && p < 65536) mcuMirrorPort = p;
+        }
+        if (mcuMirrorEnabled) {
+            printf("MCU OSC mirror enabled on udp://127.0.0.1:%d\n", mcuMirrorPort);
+        } else {
+            printf("MCU OSC mirror disabled\n");
+        }
+    }
     OSCMessage msgIn;
 
     menu.buildMenu();
@@ -376,29 +394,29 @@ int main(int argc, char* argv[]) {
             }
 #endif
 
-#ifdef PWR_SWITCH
-            // dont do shutdown shortcut if there is a power switch 
-#else
-            // check for shutdown shortcut
-            if (encoderDownTime != -1) {
-                encoderDownTime--;
-                if (encoderDownTime == 1) {
-                    app.oled(AppData::AUX).clear();
-                    app.oled(AppData::AUX).setLine(2, "HOLD to shutdown");
-                    app.oled(AppData::AUX).setLine(4, "release to abort");
-                    app.oled(AppData::AUX).newScreen = 1;
-                    previousScreen = app.currentScreen;
-                    app.currentScreen = AppData::AUX;
-                }
-                else if (encoderDownTime == 0) {
-                    fprintf(stderr, "shutting down.....\n");
-                    app.oled(AppData::AUX).clear();
-                    app.oled(AppData::AUX).setLine(3, "Shutting down");
-                    app.oled(AppData::AUX).newScreen = 1;
-                    menu.runShutdown(0, 0);
-                }
-            }
-#endif
+// #ifdef PWR_SWITCH
+//             // dont do shutdown shortcut if there is a power switch 
+// #else
+//             // check for shutdown shortcut
+//             if (encoderDownTime != -1) {
+//                 encoderDownTime--;
+//                 if (encoderDownTime == 1) {
+//                     app.oled(AppData::AUX).clear();
+//                     app.oled(AppData::AUX).setLine(2, "HOLD to shutdown");
+//                     app.oled(AppData::AUX).setLine(4, "release to abort");
+//                     app.oled(AppData::AUX).newScreen = 1;
+//                     previousScreen = app.currentScreen;
+//                     app.currentScreen = AppData::AUX;
+//                 }
+//                 else if (encoderDownTime == 0) {
+//                     fprintf(stderr, "shutting down.....\n");
+//                     app.oled(AppData::AUX).clear();
+//                     app.oled(AppData::AUX).setLine(3, "Shutting down");
+//                     app.oled(AppData::AUX).newScreen = 1;
+//                     menu.runShutdown(0, 0);
+//                 }
+//             }
+// #endif
             // check for patch loading timeout
             if (app.hasPatchLoadingTimedOut(1000)) {
                 fprintf(stderr, "timeout: Patch did not return patchLoaded , will assume its loaded\n");
@@ -919,6 +937,7 @@ void encoderInput(void) {
             msgOut.add(controls.encTurn);
             msgOut.send(oscBuf);
             udpSock.writeBuffer(oscBuf.buffer, oscBuf.length);
+            if (mcuMirrorEnabled) udpSock.writeBufferTo(oscBuf.buffer, oscBuf.length, mcuMirrorPort, "localhost");
         }
         else {
             app.currentScreen = AppData::MENU;
@@ -933,6 +952,7 @@ void encoderInput(void) {
             msgOut.add(controls.encTurn);
             msgOut.send(oscBuf);
             udpSockAux.writeBuffer(oscBuf.buffer, oscBuf.length);
+            if (mcuMirrorEnabled) udpSockAux.writeBufferTo(oscBuf.buffer, oscBuf.length, mcuMirrorPort, "localhost");
         }
         else {
             app.currentScreen = AppData::MENU;
@@ -977,18 +997,20 @@ void knobsInput() {
             msgOut.add(knobs_[i]);
         }
         msgOut.send(oscBuf);
-        udpSock.writeBuffer(oscBuf.buffer, oscBuf.length);        
+        udpSock.writeBuffer(oscBuf.buffer, oscBuf.length);
+        if (mcuMirrorEnabled) udpSock.writeBufferTo(oscBuf.buffer, oscBuf.length, mcuMirrorPort, "localhost");
     }
 }
 
 void keysInput(void) {
-    for (int i = 0; i < 25; i++){
+    for (unsigned i = 0; i < MAX_KEYS; i++){
         if(((controls.keyStates >> i) & 1) != ((controls.keyStatesLast >> i) & 1)){
             OSCMessage msgOut("/key");
             msgOut.add(i);
             msgOut.add(((controls.keyStates >> i) & 1) * 100);
             msgOut.send(oscBuf);
-            udpSock.writeBuffer(oscBuf.buffer, oscBuf.length);        
+            udpSock.writeBuffer(oscBuf.buffer, oscBuf.length);
+            if (mcuMirrorEnabled) udpSock.writeBufferTo(oscBuf.buffer, oscBuf.length, mcuMirrorPort, "localhost");
         }
     }
     controls.keyStatesLast = controls.keyStates;
@@ -1014,7 +1036,8 @@ void footswitchInput(void) {
             OSCMessage msgOut("/fs");
             msgOut.add(controls.footswitch);
             msgOut.send(oscBuf);
-            udpSock.writeBuffer(oscBuf.buffer, oscBuf.length);      
+            udpSock.writeBuffer(oscBuf.buffer, oscBuf.length);
+            if (mcuMirrorEnabled) udpSock.writeBufferTo(oscBuf.buffer, oscBuf.length, mcuMirrorPort, "localhost");
             break;  
         }
     }  //switch
@@ -1062,6 +1085,7 @@ void encoderButton(void) {
             msgOut.add(controls.encBut);
             msgOut.send(oscBuf);
             udpSock.writeBuffer(oscBuf.buffer, oscBuf.length);
+            if (mcuMirrorEnabled) udpSock.writeBufferTo(oscBuf.buffer, oscBuf.length, mcuMirrorPort, "localhost");
         }
     }
     // same for the aux screen
@@ -1071,6 +1095,7 @@ void encoderButton(void) {
             msgOut.add(controls.encBut);
             msgOut.send(oscBuf);
             udpSockAux.writeBuffer(oscBuf.buffer, oscBuf.length);
+            if (mcuMirrorEnabled) udpSockAux.writeBufferTo(oscBuf.buffer, oscBuf.length, mcuMirrorPort, "localhost");
         }
     }
 }
@@ -1138,5 +1163,3 @@ std::string getMainSystemFile(  const std::vector<std::string>& paths,
     return "";
 }
 /* end helpers */
-
-

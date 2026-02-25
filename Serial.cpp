@@ -75,7 +75,9 @@ Serial::Serial()
     //char *portname = "/dev/tty.usbserial-A30013Jp";
     //serial_fd = open (portname, O_RDWR | O_NOCTTY | O_SYNC);
     //serial_fd = open("/dev/tty.usbserial-A30013Jp", O_RDWR | O_NOCTTY | O_NDELAY);
-    serial_fd = open("/dev/ttymxc0", O_RDWR | O_NOCTTY | O_NDELAY);
+    // serial_fd = open("/dev/ttymxc0", O_RDWR | O_NOCTTY | O_NDELAY);
+    serial_fd = open("/dev/serial0", O_RDWR | O_NOCTTY | O_NDELAY);
+    // serial_fd = open("/dev/ttyS0", O_RDWR | O_NOCTTY | O_NDELAY);
     if (serial_fd < 0)
     {
         printf("error %d opening %s: %s", errno, "/dev/whatever", strerror (errno));
@@ -86,7 +88,7 @@ Serial::Serial()
     
     printf("opened serial, setting up... \n");    
     set_interface_attribs (serial_fd, B500000);  // set speed to 115,200 bps, 8n1 (no parity)
-    //set_interface_attribs (serial_fd, B115200);  // set speed to 115,200 bps, 8n1 (no parity)
+    // set_interface_attribs (serial_fd, B115200);  // set speed to 115,200 bps, 8n1 (no parity)
     // Flush the port's buffers (in and out) before we start using it
     tcflush(serial_fd, TCIOFLUSH);
     printf("done opening serial \n");    

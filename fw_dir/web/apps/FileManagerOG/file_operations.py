@@ -8,7 +8,7 @@ BASE_DIR = "/"
 #TODO check all the paths here 
 def check_path(path) :
     path = os.path.normpath(path)
-    print path
+    print(path)
     if path.startswith("/usbdrive") or path.startswith("/sdcard") : return True
     else : return False
 
@@ -129,7 +129,7 @@ def get_files(rootpath):
             #if check_path(path):
             contents += [file_to_dict(path)]
 
-    #print json.dumps(contents, indent=4, encoding='utf-8')
+    #print(json.dumps(contents, indent=4, encoding='utf-8'))
     return json.dumps(contents, indent=4, encoding='utf-8')
 
 

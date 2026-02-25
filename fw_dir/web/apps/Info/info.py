@@ -16,7 +16,7 @@ with open('/tmp/user_dir') as f:
         user_dir = f.readline().rstrip('\n')
 
 # imports
-print fw_dir
+print(fw_dir)
 wifi = imp.load_source('wifi_control', fw_dir + '/scripts/wifi_control.py')
 
 items = {
